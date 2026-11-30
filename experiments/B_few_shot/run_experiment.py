@@ -24,9 +24,13 @@ def write_json(path, value):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--shots", type=int, choices=(0, 1, 2), required=True)
+    parser.add_argument("--second-example-only", action="store_true",
+                        help="只使用每科的第二道固定示例，搭配 --shots 1")
     parser.add_argument("--owner", required=True)
     parser.add_argument("--full", action="store_true", help="运行固定的全部 200 题")
     args = parser.parse_args()
+    if args.second_example_only and args.shots != 1:
+        parser.error("--second-example-only requires --shots 1")
 
     data = ROOT / "data" / "ceval"
     manifest = json.loads((data / "manifest.json").read_text(encoding="utf-8"))
@@ -39,6 +43,11 @@ def main():
     examples_by_subject = shared.load_examples(
         examples_path, questions, manifest["revision"]
     )
+    offset = int(args.second_example_only)
+    selected_by_subject = {
+        subject: rows[offset:offset + args.shots]
+        for subject, rows in examples_by_subject.items()
+    }
 
     # 与公共入口的 --smoke 选取同一批题，顺序也相同。
     manifest_keys = [shared.key(row) for row in manifest["items"]]
@@ -64,7 +73,8 @@ def main():
 
     timestamp = datetime.now().strftime("%Y%m%d-%H%M%S-%f")
     mode = "full" if args.full else "smoke"
-    output = ROOT / "runs" / "B_few_shot" / f"B{args.shots}-{mode}-{timestamp}"
+    variant = "B1-second" if args.second_example_only else f"B{args.shots}"
+    output = ROOT / "runs" / "B_few_shot" / f"{variant}-{mode}-{timestamp}"
     output.mkdir(parents=True)
     write_json(output / "config.json", {
         "owner": args.owner,
@@ -81,20 +91,22 @@ def main():
         "do_sample": False,
         "max_new_tokens": 64,
         "shots": args.shots,
+        "example_positions": list(range(offset + 1, offset + args.shots + 1)),
+        "runner_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
         "prompt": shared.STRICT_PROMPT,
         "answer_regex": shared.ANSWER.pattern,
         "dataset_revision": manifest["revision"],
         "examples_sha256": hashlib.sha256(examples_path.read_bytes()).hexdigest(),
         "example_order": {
-            subject: [shared.key(row) for row in rows[:args.shots]]
-            for subject, rows in examples_by_subject.items()
+            subject: [shared.key(row) for row in rows]
+            for subject, rows in selected_by_subject.items()
         },
     })
 
     results = []
     with (output / "predictions.jsonl").open("x", encoding="utf-8") as log:
         for row in run_questions:
-            examples = examples_by_subject[row["subject"]][:args.shots]
+            examples = selected_by_subject[row["subject"]]
             prompt = shared.build_prompt(shared.STRICT_PROMPT, row, examples)
             rendered = tokenizer.apply_chat_template(
                 [{"role": "user", "content": prompt}],
