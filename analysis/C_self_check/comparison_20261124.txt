@@ -10,7 +10,7 @@
   .\environment\run.ps1 experiments/C_self_check/run_experiment.py --device cpu
 
 协议
-题单为固定的 200 题，每科 40 题；数据版本 617524a00b307ff6f9933702f724131fe12ca7ce，随机种子 20261123。模型为 Qwen2.5-0.5B-Instruct，revision 7ae557604adf67be50417f59c2c2f167def9a775。两阶段在同一进程和设备上运行，贪心解码，max_new_tokens=64。C0 使用共享 STRICT_PROMPT；C1 在原题、四个选项及 C0 原始输出后追加固定自检指令。参考答案只用于生成后的评分。
+题单为固定的 200 题，每科 40 题；数据版本 617524a00b307ff6f9933702f724131fe12ca7ce，随机种子 20261123。模型为 Qwen2.5-0.5B-Instruct，revision 7ae557604adf67be50417f59c2c2f167def9a775。两阶段在同一进程和设备上运行，贪心解码，max_new_tokens=64。C0 使用共享 STRICT_PROMPT；C1 先给出自检指令，再给出原题、四个选项及 C0 原始输出（YK 依据逐题输入核对顺序）。参考答案只用于生成后的评分。
 
 本机没有 NVIDIA GPU，本次两阶段均使用 PyTorch 2.11.0+cpu、CPU、float32。CUDA 版 FP16 基线记录不在本机，故 C0 使用同次配对运行生成，不能将本次绝对分数或耗时与 CUDA FP16 结果直接比较。模型加载 1.1276 秒，统计的推理耗时从分词到解码，不含模型加载。
 

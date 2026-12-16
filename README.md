@@ -1,5 +1,13 @@
 # C-Eval 小语言模型组内评测
 
+## 课程提交材料
+
+[下载完整实验凭证 ZIP](https://github.com/sheepflower314/ceval-small-model-evaluation/releases/download/experiment-evidence-20261216-v2/ceval-experiment-evidence-20261216-v2.zip) · [项目总报告](docs/项目总报告.md) · [实验台账](docs/实验台账.md) · [复现指南](docs/复现指南.md)
+
+整理人 YK。凭证包收录同一批 200 题的 49 次完整运行，含四组交叉复现双方的原始记录。只核对已保存的结果时，解压附件并在根目录运行 `python verify_evidence.py`。该步骤使用 Python 3.11 标准库，无需下载模型。GitHub 自动生成的源码归档不含逐题日志。
+
+重新推理时，先按[安装说明](environment/README.md)获取固定版本模型并校验文件，再按[复现指南](docs/复现指南.md)准备题单、核对示例并执行基线和 A 至 D 的命令。主表使用 RTX 3050 Laptop GPU、FP16。C 和 D 的历史复现实验另用 CPU、FP32。生成结束后各入口自动评分，结果写入 `runs/`。
+
 四个方向共用固定的 C-Eval 本组自选子集、Qwen2.5-0.5B-Instruct 和评分协议。共用入口是 `evaluate_ceval.py`，正式对照显式使用严格输出基线 `--variant strict-prompt`。四位成员分别维护下列目录。
 
 | 方向 | 实验代码与配置 | 结果分析与复现记录 | 分支示例 |
